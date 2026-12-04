@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 function PaymentSuccessContent() {
   const router = useRouter();
-  const { amount, reference } = useLocalSearchParams<{ amount?: string; reference?: string }>();
+  const { amount, reference, paymentMethod, walletBalance } = useLocalSearchParams<{ amount?: string; reference?: string; paymentMethod?: string; walletBalance?: string }>();
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
 
@@ -24,6 +24,7 @@ function PaymentSuccessContent() {
       <View style={[styles.receipt, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Text style={[styles.receiptLabel, { color: colors.muted }]}>Amount paid</Text>
         <Text style={[styles.receiptAmount, { color: colors.navy }]}>{naira(amount)}</Text>
+        {paymentMethod === 'wallet' ? <><Text style={[styles.referenceLabel, { color: colors.muted }]}>Paid from wallet balance</Text><Text style={[styles.reference, { color: colors.navy }]}>Remaining balance: {naira(walletBalance)}</Text></> : null}
         {reference ? <><View style={[styles.divider, { backgroundColor: colors.border }]} /><Text style={[styles.referenceLabel, { color: colors.muted }]}>Payment reference</Text><Text selectable style={[styles.reference, { color: colors.navy }]}>{reference}</Text></> : null}
       </View>
       <Pressable onPress={() => router.replace('/(tabs)')} style={[styles.primaryButton, { backgroundColor: colors.primary }]}><Text style={styles.primaryText}>Go to dashboard</Text><Ionicons name="arrow-forward" size={18} color="#FFFFFF" /></Pressable>

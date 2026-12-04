@@ -23,6 +23,34 @@ const firebaseAuth = auth;
 
 const REMEMBER_KEY = "rememberedLogin";
 
+function getLoginErrorMessage(error: unknown): string {
+  const code =
+    typeof error === "object" && error !== null && "code" in error
+      ? error.code
+      : undefined;
+
+  if (typeof code === "string" && code.startsWith("auth/")) {
+    switch (code) {
+      case "auth/invalid-email":
+        return "Enter a valid email address.";
+      case "auth/too-many-requests":
+        return "Too many sign-in attempts. Please wait a moment and try again.";
+      case "auth/network-request-failed":
+        return "Could not connect to the sign-in service. Check your connection and try again.";
+      case "auth/user-disabled":
+        return "This account is disabled. Please contact support.";
+      case "auth/user-not-found":
+      case "auth/wrong-password":
+      case "auth/invalid-credential":
+        return "Your email or phone number and password do not match.";
+      default:
+        return "Unable to sign in right now. Please try again.";
+    }
+  }
+
+  return getApiErrorMessage(error, "Invalid credentials. Please try again.");
+}
+
 export default function LoginScreen() {
   const [mode, setMode] = useState<"email" | "phone">("email");
   const [email, setEmail] = useState("");
@@ -77,7 +105,7 @@ export default function LoginScreen() {
       );
       const token = await userCredential.user.getIdToken(true);
       const profile = await authService.getProfile(token);
-      console.log(profile);
+
       const authenticatedUser = {
         ...profile,
         id: profile?.id ?? 0,
@@ -100,10 +128,10 @@ export default function LoginScreen() {
       } else {
         await AsyncStorage.removeItem(REMEMBER_KEY);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       await firebaseSignOut(firebaseAuth).catch(() => {});
       setLoading(false);
-      const errorMessage = getApiErrorMessage(err, "Invalid credentials");
+      const errorMessage = getLoginErrorMessage(err);
       setError(errorMessage);
       dispatch(loginFailure(errorMessage));
     } finally {

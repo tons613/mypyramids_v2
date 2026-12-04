@@ -24,6 +24,8 @@ type Order = {
   clinicalinfo?: string | null;
   referrer?: string | null;
   patient_name?: string | null;
+  payment_method?: string;
+  payment_status?: string;
   order_list?: OrderLine[];
   packages?: { package_id: number; name: string; price: number; test_ids: number[] }[];
 };

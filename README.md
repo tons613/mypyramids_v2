@@ -25,6 +25,17 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Phone verification troubleshooting
+
+Phone verification codes are sent and checked by the backend. Signup returns
+the initial `otp_id`; resending calls `POST /auth/send-otp` and replaces that
+reference. Verification submits the phone, latest `otp_id`, and six-digit code
+to `PUT /auth/verify_phone` with the signed-in Firebase ID token. Firebase
+Authentication is still used for the user's account session, but not to send
+or confirm the phone OTP. The backend rate-limits OTP sends; see
+[Authentication in API_DOC.md](./API_DOC.md#authentication) for its limits and
+error responses.
+
 ## Home dashboard
 
 The signed-in home screen prioritizes search and compact booking, results, and
@@ -66,13 +77,39 @@ bank transfer, USSD, or bank account before initialization. The app resumes
 the returned Paystack access code. Wallet balances are refreshed from
 the backend after checkout, never credited locally from a checkout callback.
 
-Paying for orders from wallet balance is not enabled yet. See
+Full-wallet order payment is available alongside Paystack. Checkout obtains a
+server quote, shows the total and remaining balance for explicit confirmation,
+and submits the quote with a persisted idempotency key. Ambiguous failures retain
+the original request/key for safe retry; the app never deducts funds locally.
+See
 [Wallet-funded order backend requirements](./API_DOC.md#paying-for-orders-with-wallet-balance-backend-requirements)
-for the proposed contract, server-priced confirmation, atomic debit, idempotency,
+for the implemented contract, server-priced confirmation, atomic debit, idempotency,
 provider payer rules, ledger/results integration, and acceptance tests.
-The proposal also covers opt-in wallet + Paystack split payments, with reserved
-wallet funds, remainder-only Paystack initialization, and safe settlement,
-expiry, retry, and late-payment handling.
+Orders must be paid entirely through Paystack or entirely from wallet balance;
+combining payment sources is not supported. Insufficient wallet funds require
+a top-up or selection of Paystack, not a partial wallet debit.
+Following backend cleanup of stale split transactions, checkout removes the
+signed-in user's retired split-payment storage key. Full-wallet pending purchase
+records and their idempotency keys remain intact. Local cleanup does not debit,
+credit, or cancel anything at the backend.
+
+## Home-collection address coverage
+
+Home-collection checkout offers Google Places address suggestions and an
+optional current-location lookup. Selected place coordinates and GPS
+coordinates are checked against a 30 km radius around Port Harcourt
+(4.8156, 7.0498). Customers can still type an address manually, but must confirm
+that it is within the service area. Manual confirmation is a convenience, not
+geographic verification; the backend should enforce the service boundary before
+dispatching an order.
+
+Address suggestions require `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` in the local
+environment and the Google Places API (New) enabled for that key. Since this
+key is used by a mobile client, restrict it in Google Cloud Console to the
+app's iOS bundle ID and Android package/signing certificates, and apply API
+restrictions and quotas. Current-location lookup uses the existing
+`expo-location` dependency and requests foreground location permission only
+when the customer taps **Use my location**.
 
 ## Splash screen and cold start
 

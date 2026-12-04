@@ -12,6 +12,26 @@ export const authService = {
     return response.data;
   },
 
+  sendPhoneOtp: async (phone: string): Promise<{ otp_id: string }> => {
+    const response = await api.post("/auth/send-otp", { phone });
+    return response.data;
+  },
+
+  socialLogin: async (
+    data: {
+      role?: string;
+      profession?: string;
+      firstname?: string;
+      lastname?: string;
+    },
+    idToken: string,
+  ) => {
+    const response = await api.post("/auth/social_login", data, {
+      headers: { Authorization: `Bearer ${idToken}` },
+    });
+    return response.data;
+  },
+
   getUserByPhone: async (phone: string) => {
     const response = await api.post("/auth/get_user_with_phone", { phone });
     return response.data;
@@ -43,10 +63,13 @@ export const authService = {
     return response.data;
   },
 
-  verifyPhone: async (phone: string, idToken?: string) => {
+  verifyPhone: async (
+    data: { phone: string; otp_id: string; code: string },
+    idToken?: string,
+  ) => {
     const response = await api.put(
       "/auth/verify_phone",
-      { phone },
+      data,
       idToken ? { headers: { Authorization: `Bearer ${idToken}` } } : undefined,
     );
     return response.data;
@@ -98,22 +121,38 @@ export const testService = {
   },
 };
 
+export type OrderRequest = {
+  recipient:
+    | { type: "self" }
+    | { type: "existing"; patient_id: number }
+    | { type: "new"; patient: Record<string, unknown> };
+  orderInfo: {
+    service_type: string;
+    clinicalinfo?: string;
+    address?: string;
+    addressLandmark?: string;
+    referrer?: number;
+    referName?: string;
+  };
+  testlist: { id: number }[];
+  packagelist?: { id: number }[];
+};
+
 export const orderService = {
-  initializeOrder: async (data: {
-    recipient:
-      | { type: "self" }
-      | { type: "existing"; patient_id: number }
-      | { type: "new"; patient: Record<string, unknown> };
-    orderInfo: {
-      service_type: string;
-      clinicalinfo?: string;
-      address?: string;
-      addressLandmark?: string;
-      referrer?: number;
-      referName?: string;
-    };
-    testlist: { id: number }[];
-    packagelist?: { id: number }[];
+  quoteOrder: async (data: OrderRequest): Promise<unknown> => {
+    const response = await api.post("/quote_order", data);
+    return response.data;
+  },
+
+  payWithWallet: async (
+    data: OrderRequest & { quote_id: string },
+    idempotencyKey: string,
+  ): Promise<unknown> => {
+    const response = await api.post("/pay_order_with_wallet", data, { headers: { "Idempotency-Key": idempotencyKey } });
+    return response.data;
+  },
+
+  initializeOrder: async (data: OrderRequest & {
     channels?: ("card" | "bank" | "ussd" | "bank_transfer")[];
   }) => {
     const response = await api.post("/initialize_order", data);

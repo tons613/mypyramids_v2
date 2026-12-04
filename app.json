@@ -37,6 +37,7 @@
         {
           "image": "./assets/images/splash_screen.jpeg",
           "resizeMode": "cover",
+          "enableFullScreenImage_legacy": true,
           "backgroundColor": "#03182E",
           "dark": {
             "image": "./assets/images/splash_screen.jpeg",
@@ -45,6 +46,12 @@
         }
       ],
       "@react-native-community/datetimepicker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow MyPyramids to use your location to check home-collection availability."
+        }
+      ],
       "expo-font",
       "expo-image",
       "expo-sharing",
@@ -56,7 +63,9 @@
           "enforceContrast": false,
           "style": "light"
         }
-      ]
+      ],
+      "@react-native-google-signin/google-signin",
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true,

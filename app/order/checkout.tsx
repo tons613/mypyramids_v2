@@ -1,9 +1,9 @@
 import { LoginRequiredGate } from '@/components/ui/LoginRequiredGate';
+import { HomeCollectionAddressSection, type AddressConfirmation } from '@/components/ui/HomeCollectionAddressSection';
 import { Colors } from '@/constants/theme';
 import { naira } from '@/constants/format';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { RootState } from '@/store';
-import { AppDispatch } from '@/store';
+import { type AppDispatch, type RootState } from '@/store';
 import { clearOrderRecipient, setOrderRecipient, type NewOrderPatient } from '@/store/checkoutSlice';
 import { authService } from '@/services/endpoints';
 import { getApiErrorMessage } from '@/services/apiResponse';
@@ -45,6 +45,7 @@ function CheckoutContent() {
   const [collectionType, setCollectionType] = useState<CollectionType>('center');
   const [address, setAddress] = useState('');
   const [landmark, setLandmark] = useState('');
+  const [addressConfirmation, setAddressConfirmation] = useState<AddressConfirmation>('unverified');
   const [addressError, setAddressError] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showClinicalNotes, setShowClinicalNotes] = useState(false);
@@ -112,7 +113,10 @@ function CheckoutContent() {
 
   const continueToPayment = () => {
     if (items.length === 0 || loading) return;
-    if (collectionType === 'home' && (!address.trim() || !landmark.trim())) {
+    if (
+      collectionType === 'home' &&
+      (!address.trim() || !landmark.trim() || addressConfirmation === 'unverified')
+    ) {
       setAddressError(true);
       return;
     }
@@ -285,24 +289,16 @@ function CheckoutContent() {
           {collectionType === 'home' ? (
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.cardTitle, { color: colors.navy }]}>Where should we come?</Text>
-              <TextInput
-                accessibilityLabel="Collection address"
-                value={address}
-                onChangeText={(value) => { setAddress(value); setAddressError(false); }}
-                placeholder="Street address, area and city"
-                placeholderTextColor={colors.muted}
-                multiline
-                style={[styles.textInput, styles.addressInput, { color: colors.navy, backgroundColor: colors.lavender, borderColor: addressError && !address.trim() ? colors.error : colors.border }]}
+              <HomeCollectionAddressSection
+                address={address}
+                setAddress={setAddress}
+                landmark={landmark}
+                setLandmark={setLandmark}
+                confirmation={addressConfirmation}
+                setConfirmation={setAddressConfirmation}
+                onFieldChange={() => setAddressError(false)}
+                hasError={addressError}
               />
-              <TextInput
-                accessibilityLabel="Nearest landmark"
-                value={landmark}
-                onChangeText={(value) => { setLandmark(value); setAddressError(false); }}
-                placeholder="Nearest landmark"
-                placeholderTextColor={colors.muted}
-                style={[styles.textInput, { color: colors.navy, backgroundColor: colors.lavender, borderColor: addressError && !landmark.trim() ? colors.error : colors.border }]}
-              />
-              {addressError ? <Text style={[styles.errorText, { color: colors.error }]}>Add your address and nearest landmark to continue.</Text> : null}
             </View>
           ) : null}
 

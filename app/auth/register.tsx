@@ -65,7 +65,16 @@ export default function RegisterScreen() {
         },
         token,
       }));
-      router.replace({ pathname: '/auth/verify', params: { phone, email, role, profession } });
+      router.replace({
+        pathname: '/auth/verify',
+        params: {
+          phone: registeredUser?.phone || phone.trim(),
+          email,
+          role,
+          profession,
+          otp_id: registeredUser?.otp_id,
+        },
+      });
     } catch (err: any) {
       setError(getApiErrorMessage(err, 'Registration failed. Please try again.'));
     } finally {
@@ -102,7 +111,7 @@ export default function RegisterScreen() {
       <Text style={[styles.loginLine, { color: theme.muted }]}>
         Already Registered? <Link href="/auth/login" style={[styles.link, { color: theme.link }]}>Sign In</Link>
       </Text>
-      <SocialAuthRow caption="OR" />
+      <SocialAuthRow caption="OR" role={role} profession={profession} />
       <Text style={[styles.socialHint, { color: theme.muted }]}>Sign up with a social account</Text>
     </AuthScaffold>
   );
@@ -118,5 +127,5 @@ const styles = StyleSheet.create({
   link: { fontWeight: '700' },
   error: { textAlign: 'center', marginBottom: 8, lineHeight: 20 },
   loginLine: { textAlign: 'center', marginTop: 16 },
-  socialHint: { textAlign: 'center', marginTop: -8 },
+  socialHint: { textAlign: 'center', marginTop: 12, marginBottom: 8 },
 });
